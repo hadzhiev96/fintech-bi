@@ -93,3 +93,28 @@ time-based measure onto one table for findability.
 period to the current point in context. At the period's own grain, a
 to-date measure equals a plain sum — it only earns its place at a finer
 grain (MTD by day, showing the within-month accumulation and reset).
+---
+
+## Daily load dates from a cutover date — not truncate-and-regenerate
+
+The original Phase 4 plan had every nightly run truncate and regenerate the
+whole dataset. That makes each run a brand-new synthetic universe: history
+rewrites itself nightly, YoY numbers shift for no business reason, and the
+freshness/volume/anomaly monitors planned for Elementary have no real trend
+to watch.
+
+**Instead:** one **cutover date** anchors everything. A manually triggered
+initial-history DAG builds the dimensions and ~2 years of transactions
+ending at cutover − 1. The daily DAG (`start_date = cutover`,
+`catchup=True`, `max_active_runs=1`) adds exactly one **load date** of
+transactions per run, so missed nights backfill in order and nothing is
+skipped or doubled.
+
+**Each load date is idempotent and reproducible:** a run deletes then
+re-inserts its own day's rows, and seeds the random generator from the
+load date, so a retry yields identical numbers — never duplicated revenue.
+Dimensions stay fixed; card expiry is derived from `expiry_date` against
+the load date, so the generator and `ActiveCards` share one definition.
+
+*Would flip for:* a dataset where history genuinely must be rebuilt each
+run (e.g. a demo reset), or growing dimensions that need SCD design first.

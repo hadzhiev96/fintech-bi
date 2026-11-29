@@ -214,10 +214,19 @@ single end-of-Phase-3 formatting pass — see Deferred Work below.)
 Goal: Add orchestration and cloud warehouse.
 
 ### Airflow
-⏳ Airflow installed via Docker
-⏳ DAG built: truncate → generate → dbt run → dbt test
-⏳ Schedule configured (nightly)
-⏳ Failure alerting configured
+Design settled in Session 20 grilling — see docs/DECISIONS.md ("Daily load dates
+from a cutover date") and GLOSSARY.md (Load date, Cutover date, Active card).
+⏳ Airflow installed via Docker (custom image: dbt-postgres, faker, psycopg2;
+   LocalExecutor — redis/worker/flower removed; warehouse via host.docker.internal)
+⏳ Secrets in airflow/.env as Airflow connections; airflow/.env gitignored first
+⏳ Generator refactored: cutover-relative initial history + per-load-date mode
+   (delete-then-insert, random seeded from load date, ~70 txns/day)
+⏳ Card model fixed: card_status = active/frozen/cancelled only; expiry derived
+   from expiry_date in dbt; only active, unexpired cards transact
+⏳ Initial-history DAG built (manual trigger, cutover date param → dbt build)
+⏳ Daily DAG built: generate_transactions(load_date) → dbt build
+   (start_date = cutover, catchup=True, max_active_runs=1)
+⏳ Failure alerting configured (Slack webhook via on_failure_callback)
 ⏳ Astronomer Cosmos installed
 
 ### Snowflake Migration
