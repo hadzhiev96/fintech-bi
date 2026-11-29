@@ -1,7 +1,7 @@
 table 'dbt_dev dim_card'
 	lineageTag: ea8d2ece-c88b-4b24-a521-2136d72eb3c1
 
-	measure ActiveCards = COUNTROWS(FILTER('dbt_dev dim_card', [card_status] = "active"))
+	measure ActiveCards = COUNTROWS(FILTER('dbt_dev dim_card', [is_active_card] = TRUE()))
 		formatString: 0
 		lineageTag: 091bcab0-7454-4857-ad39-001d740fb761
 
@@ -67,6 +67,24 @@ table 'dbt_dev dim_card'
 		annotation SummarizationSetBy = Automatic
 
 		annotation UnderlyingDateTimeDataType = Date
+
+	column is_expired
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 3f6b1c2e-8d4a-4e7b-9a51-2c7d0e9b4a11
+		summarizeBy: none
+		sourceColumn: is_expired
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_active_card
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 8a2e5d7c-1b9f-4c3e-b6d0-7f4a9e2c5b83
+		summarizeBy: none
+		sourceColumn: is_active_card
+
+		annotation SummarizationSetBy = Automatic
 
 	partition 'dbt_dev dim_card' = m
 		mode: import

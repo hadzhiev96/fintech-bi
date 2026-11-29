@@ -82,10 +82,18 @@ models:
           - unique
           - not_null
       - name: card_status
-        description: "Current operational status of the card"
+        description: "Status a person set on the card. Expiry is not a status; see is_expired"
         data_tests:
           - accepted_values:
-              values: ["active", "frozen", "cancelled", "expired"]
+              values: ["active", "frozen", "cancelled"]
+      - name: is_expired
+        description: "True when expiry_date is before the as-of date (latest transaction date in the data)"
+        data_tests:
+          - not_null
+      - name: is_active_card
+        description: "True when the card is issued, not expired and has status active, as of the latest transaction date. Matches the glossary's Active card"
+        data_tests:
+          - not_null
 
   - name: dim_bank          
     description: "One row per bank or financial institution. Bank dimension"

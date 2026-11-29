@@ -244,13 +244,17 @@ def generate_dim_card(n=700):
     card_types = ["normal", "premium"]
     card_networks = ["Visa", "Mastercard"]
     currencies = ["BGN", "EUR", "USD"]
-    card_statuses = ["active", "frozen", "cancelled", "expired"]
+    # Only statuses a person sets. Expiry is derived from expiry_date in dbt
+    # (dim_card.is_expired), never assigned at random.
+    card_statuses = ["active", "frozen", "cancelled"]
 
     for _ in range(n):
         date_issued = fake.date_between(
             start_date=date(2020, 1, 1), end_date=date(2024, 1, 1)
         )
-        expiry_date = date(date_issued.year + 3, date_issued.month, date_issued.day)
+        # A card issued on 29 Feb has no 29 Feb three years later; expire on 28 Feb.
+        expiry_day = min(date_issued.day, 28) if date_issued.month == 2 else date_issued.day
+        expiry_date = date(date_issued.year + 3, date_issued.month, expiry_day)
         cursor.execute(
             """INSERT INTO dim_card
                 (card_type, card_network, currency, card_status,
@@ -261,7 +265,7 @@ def generate_dim_card(n=700):
                 random.choice(card_types),
                 random.choice(card_networks),
                 random.choice(currencies),
-                random.choices(card_statuses, weights=[70, 10, 10, 10], k=1)[0],
+                random.choices(card_statuses, weights=[80, 10, 10], k=1)[0],
                 date_issued,
                 expiry_date,
                 random.choice(customer_keys),
